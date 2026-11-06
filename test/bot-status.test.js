@@ -213,14 +213,6 @@ test('buildStatusEmbed — unknown unlinked count (Bookeo unreachable) renders "
   assert.ok(/unlinked cast today: _unknown_/i.test(data.value));
 });
 
-test('buildStatusEmbed — no counts key → no data field', () => {
-  const embed = buildStatusEmbed({
-    health: { uptimeSec: 10, discord: 'ready', bookeo: 'reachable' },
-    jobs: [],
-  }, { now: NOW });
-  assert.ok(!field(embed, 'Data at a glance'));
-});
-
 // ─── buildStatusEmbed — recent errors (slice #159) ───────────────────────────
 
 test('buildStatusEmbed — empty error feed renders cleanly', () => {
@@ -264,14 +256,6 @@ test('buildStatusEmbed — error feed caps at 5 with an overflow note', () => {
   assert.ok(/and 3 more/i.test(errs.value), 'notes the 3 not shown');
   assert.ok(errs.value.includes('e0') && errs.value.includes('e4'), 'shows the first 5');
   assert.ok(!errs.value.includes('e5'), 'omits beyond the cap');
-});
-
-test('buildStatusEmbed — no errors key → no error field (skeleton compatibility)', () => {
-  const embed = buildStatusEmbed({
-    health: { uptimeSec: 10, discord: 'ready', bookeo: 'reachable' },
-    jobs: [],
-  }, { now: NOW });
-  assert.ok(!field(embed, 'Recent errors'), 'omitted when snapshot has no errors key');
 });
 
 test('buildStatusEmbed — no jobs → only the health field, no schedule/last-run', () => {

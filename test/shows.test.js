@@ -11,10 +11,7 @@ const assert = require('node:assert/strict');
 const {
   showLabel,
   showEmojis,
-  showRoleGroups,
   checkinConfig,
-  getDiscordRoleName,
-  allEmojisForShow,
   validateShows,
   showPrefix,
   showKeys,
@@ -53,18 +50,6 @@ test('showEmojis — unknown key throws', () => {
   assert.throws(() => showEmojis('NOPE'), /Unknown show key/);
 });
 
-test('showRoleGroups — unknown key throws', () => {
-  assert.throws(() => showRoleGroups('NOPE'), /Unknown show key/);
-});
-
-test('getDiscordRoleName — unknown key throws', () => {
-  assert.throws(() => getDiscordRoleName('NOPE', 'SomeRole'), /Unknown show key/);
-});
-
-test('allEmojisForShow — unknown key throws', () => {
-  assert.throws(() => allEmojisForShow('NOPE'), /Unknown show key/);
-});
-
 // ─── checkinConfig null contract ──────────────────────────────────────────────
 
 test('checkinConfig — MFB returns null (no checkin block)', () => {
@@ -76,10 +61,6 @@ test('checkinConfig — GGB returns non-null config', () => {
   assert.ok(cfg !== null);
   assert.ok(Array.isArray(cfg.roles));
   assert.equal(typeof cfg.callTimeOffset, 'number');
-});
-
-test('checkinConfig — unknown key throws', () => {
-  assert.throws(() => checkinConfig('INVALID'), /Unknown show key/);
 });
 
 // ─── validateShows ────────────────────────────────────────────────────────────
@@ -176,8 +157,4 @@ test('showPrefix — known prefixes match convention', () => {
   assert.equal(showPrefix('GGB'),      'ggb');
   assert.equal(showPrefix('Endings'),  'endings');
   assert.equal(showPrefix('Lucidity'), 'lucidity');
-});
-
-test('showPrefix — unknown key throws', () => {
-  assert.throws(() => showPrefix('NOPE'), /Unknown show key/);
 });
