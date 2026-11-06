@@ -94,7 +94,7 @@ module.exports = {
       counts: {
         openShifts:      repo.getOpenShifts().length,
         openGames:       repo.getOpenGames().length,
-        unconfirmed:     repo.getUnconfirmedShifts().length + repo.getUnconfirmedGames().length,
+        unconfirmed:     repo.getUnconfirmedShifts(today).length + repo.getUnconfirmedGames().length,
         pendingCheckins: checkin.countPendingCheckinsToday(today),
         unlinkedCast,
       },
