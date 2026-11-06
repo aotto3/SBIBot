@@ -157,8 +157,21 @@ test('getUnconfirmedShifts — returns shifts notified but not yet confirmed', (
   const shiftId = seedShift(reqId);
   repo.setShiftMessageId(shiftId, 'SMSG3');
   db.setFillableNotified('shift', shiftId);
-  const unconfirmed = repo.getUnconfirmedShifts();
+  const unconfirmed = repo.getUnconfirmedShifts('2026-01-01');
   assert.ok(unconfirmed.some(s => s.id === shiftId));
+});
+
+test('getUnconfirmedShifts — excludes shifts dated before today, keeps today-or-later', () => {
+  const reqId  = seedRequest();
+  const past   = seedShift(reqId, { date: '2026-06-01', time: '19:00' });
+  const sameDay = seedShift(reqId, { date: '2026-06-15', time: '19:00' });
+  const future = seedShift(reqId, { date: '2026-06-20', time: '19:00' });
+  for (const id of [past, sameDay, future]) db.setFillableNotified('shift', id);
+
+  const ids = repo.getUnconfirmedShifts('2026-06-15').map(s => s.id);
+  assert.ok(!ids.includes(past),    'a shift dated before today must be excluded');
+  assert.ok(ids.includes(sameDay),  'a shift dated today must be kept');
+  assert.ok(ids.includes(future),   'a shift dated after today must be kept');
 });
 
 test('getShiftsForDailyReminder — returns open shifts for a given date', () => {
