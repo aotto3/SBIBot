@@ -30,6 +30,7 @@ const {
   encodeShiftValue,
   decodeShiftValue,
   decodeShiftValues,
+  buildCancelledGamePost,
 } = require('../lib/coverage');
 
 // ─── parseShiftInput ──────────────────────────────────────────────────────────
@@ -307,6 +308,20 @@ test('buildEodDM — multiple items each have their own link', () => {
   assert.ok(result.includes('https://discord.com/link2'), 'should include second link');
   assert.ok(result.includes('Great Gold Bird'),            'should include first show');
   assert.ok(result.includes('Man From Beyond'),            'should include second show');
+});
+
+// ─── buildCancelledGamePost ───────────────────────────────────────────────────
+
+test('buildCancelledGamePost — prepends the notice above the original content', () => {
+  const result = buildCancelledGamePost('**GGB**\nCustom Game Request', '❌ **Cancelled**');
+  assert.ok(result.startsWith('❌ **Cancelled**'), 'notice should lead the post');
+  assert.ok(result.includes('**GGB**\nCustom Game Request'), 'original content should be preserved');
+});
+
+test('buildCancelledGamePost — separates notice and original with a blank line, verbatim', () => {
+  const original = '**GGB**\nCustom Game Request\n_Game ID: 42_';
+  const result   = buildCancelledGamePost(original, '⌛ **Date passed without confirmation**');
+  assert.equal(result, `⌛ **Date passed without confirmation**\n\n${original}`);
 });
 
 // ─── buildConfirmationMessage ─────────────────────────────────────────────────
