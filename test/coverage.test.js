@@ -31,6 +31,8 @@ const {
   decodeShiftValue,
   decodeShiftValues,
   buildCancelledGamePost,
+  partitionPassedGames,
+  buildPassedGameCancelDM,
 } = require('../lib/coverage');
 
 // ─── parseShiftInput ──────────────────────────────────────────────────────────
@@ -322,6 +324,47 @@ test('buildCancelledGamePost — separates notice and original with a blank line
   const original = '**GGB**\nCustom Game Request\n_Game ID: 42_';
   const result   = buildCancelledGamePost(original, '⌛ **Date passed without confirmation**');
   assert.equal(result, `⌛ **Date passed without confirmation**\n\n${original}`);
+});
+
+// ─── partitionPassedGames ─────────────────────────────────────────────────────
+
+test('partitionPassedGames — a game dated before today is passed; today/future are upcoming', () => {
+  const games = [
+    { id: 1, date: '2026-06-01' },
+    { id: 2, date: '2026-06-15' },
+    { id: 3, date: '2026-06-20' },
+  ];
+  const { passed, upcoming } = partitionPassedGames(games, '2026-06-15');
+  assert.deepEqual(passed.map(g => g.id),   [1]);
+  assert.deepEqual(upcoming.map(g => g.id), [2, 3]);
+});
+
+test('partitionPassedGames — empty input yields empty buckets', () => {
+  const { passed, upcoming } = partitionPassedGames([], '2026-06-15');
+  assert.deepEqual(passed,   []);
+  assert.deepEqual(upcoming, []);
+});
+
+// ─── buildPassedGameCancelDM ──────────────────────────────────────────────────
+
+test('buildPassedGameCancelDM — single game: show label, date, link, repost note', () => {
+  const result = buildPassedGameCancelDM([
+    { show: 'GGB', date: '2026-10-31', time: '19:30', postLink: 'https://discord.com/channels/1/2/3' },
+  ]);
+  assert.ok(result.includes('Great Gold Bird'),                    'should include show label');
+  assert.ok(result.includes('https://discord.com/channels/1/2/3'), 'should include jump link');
+  assert.ok(/repost/i.test(result),                                'should tell the manager to repost');
+});
+
+test('buildPassedGameCancelDM — multiple games each identified with their own link', () => {
+  const result = buildPassedGameCancelDM([
+    { show: 'GGB', date: '2026-10-31', time: '19:30', postLink: 'https://discord.com/link1' },
+    { show: 'MFB', date: '2026-11-01', time: '17:30', postLink: 'https://discord.com/link2' },
+  ]);
+  assert.ok(result.includes('Great Gold Bird'),      'should include first show label');
+  assert.ok(result.includes('Man From Beyond'),      'should include second show label');
+  assert.ok(result.includes('https://discord.com/link1'), 'should include first link');
+  assert.ok(result.includes('https://discord.com/link2'), 'should include second link');
 });
 
 // ─── buildConfirmationMessage ─────────────────────────────────────────────────
