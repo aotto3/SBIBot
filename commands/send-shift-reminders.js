@@ -56,7 +56,7 @@ module.exports = {
     const days       = mode === 'daily' ? 1 : 7;
     const end        = new Date(y, mo - 1, d + days);
     const endDate    = utils.toDateString(end);
-    const label      = mode === 'daily' ? 'within 24 hours' : 'this week';
+    const label      = mode === 'daily' ? 'today or tomorrow' : 'this week';
 
     // Fetch schedule from Bookeo
     let shifts;

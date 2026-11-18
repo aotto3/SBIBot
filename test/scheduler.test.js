@@ -286,7 +286,7 @@ test('planShiftDMs — cast member without Discord link is skipped', () => {
 test('planShiftDMs — daily label appears in dmText', () => {
   const memberLinks = new Map([['Alice Smith', { discordId: 'U001' }]]);
   const [result]    = planShiftDMs(SAMPLE_SHIFTS, memberLinks, 'daily');
-  assert.ok(result.dmText.includes('within 24 hours'), 'daily DM should say "within 24 hours"');
+  assert.ok(result.dmText.includes('today or tomorrow'), 'daily DM should say "today or tomorrow"');
 });
 
 test('planShiftDMs — weekly label appears in dmText', () => {

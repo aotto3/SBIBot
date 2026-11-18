@@ -15,6 +15,7 @@ const {
   validateShows,
   showPrefix,
   showKeys,
+  classifyReaction,
 } = require('../lib/shows');
 
 // ─── _requireShow (exercised via public accessors) ────────────────────────────
@@ -140,6 +141,43 @@ test('validateShows — passes for show with valid checkin block', () => {
 test('validateShows — throws when prefix is missing', () => {
   const bad = { TESTSHOW: { ...baseValid.TESTSHOW, prefix: undefined } };
   assert.throws(() => validateShows(bad), /missing required field "prefix"/);
+});
+
+// ─── classifyReaction ─────────────────────────────────────────────────────────
+
+test('classifyReaction — universal ✅/❌/❓ map on every show', () => {
+  for (const show of showKeys()) {
+    assert.equal(classifyReaction(show, '✅'), 'yes',   `${show} ✅`);
+    assert.equal(classifyReaction(show, '❌'), 'no',    `${show} ❌`);
+    assert.equal(classifyReaction(show, '❓'), 'maybe', `${show} ❓`);
+  }
+});
+
+test('classifyReaction — MFB custom emojis map to maybe/no', () => {
+  assert.equal(classifyReaction('MFB', 'Dmaybe'), 'maybe');
+  assert.equal(classifyReaction('MFB', 'Hmaybe'), 'maybe');
+  assert.equal(classifyReaction('MFB', 'Dno'),    'no');
+  assert.equal(classifyReaction('MFB', 'Hno'),    'no');
+});
+
+test('classifyReaction — MFB also recognizes plain ❌/❓ (the "recognize either" fix)', () => {
+  assert.equal(classifyReaction('MFB', '❌'), 'no');
+  assert.equal(classifyReaction('MFB', '❓'), 'maybe');
+});
+
+test('classifyReaction — custom MFB emojis are recognized on other shows too (both directions)', () => {
+  assert.equal(classifyReaction('GGB', 'Dno'),         'no');
+  assert.equal(classifyReaction('GGB', 'Hmaybe'),      'maybe');
+  assert.equal(classifyReaction('Lucidity', 'Dmaybe'), 'maybe');
+});
+
+test('classifyReaction — unrelated emoji returns null', () => {
+  assert.equal(classifyReaction('MFB', '🎉'), null);
+  assert.equal(classifyReaction('GGB', '👍'), null);
+});
+
+test('classifyReaction — unknown show key throws', () => {
+  assert.throws(() => classifyReaction('BOGUS', '✅'), /Unknown show key/);
 });
 
 // ─── showPrefix ───────────────────────────────────────────────────────────────
