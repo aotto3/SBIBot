@@ -322,4 +322,16 @@ process.on('unhandledRejection', (err) => {
 
 // ─── Start ────────────────────────────────────────────────────────────────────
 
-client.login(process.env.DISCORD_TOKEN);
+// Surface gateway-level failures that discord.js would otherwise swallow — it
+// retries connection errors silently, so without these the bot can sit offline
+// with no log output (exactly the silent failure this instrumentation targets).
+client.on('error',      err => console.error('[client] error:', err));
+client.on('shardError', err => console.error('[shard] error:', err));
+
+console.log('[boot] all modules loaded; connecting to Discord gateway...');
+client.login(process.env.DISCORD_TOKEN)
+  .then(() => console.log('[boot] client.login() resolved — gateway connection established'))
+  .catch(err => {
+    console.error('[boot] client.login() FAILED:', err);
+    process.exit(1);
+  });
