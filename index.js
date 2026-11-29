@@ -7,6 +7,26 @@ require('dns').setDefaultResultOrder('ipv4first');
 
 require('dotenv').config();
 
+// ─── Temporary egress probe ──────────────────────────────────────────────────
+// Confirms whether this container can reach Discord at all, independent of
+// discord.js. Non-blocking; prints a one-line verdict per endpoint within ~5s.
+// Remove once the gateway connection is confirmed healthy.
+(async () => {
+  const probe = async (label, url) => {
+    const t0 = Date.now();
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      console.log(`[egress] ${label} REACHABLE: HTTP ${res.status} in ${Date.now() - t0}ms`);
+    } catch (err) {
+      console.error(`[egress] ${label} UNREACHABLE after ${Date.now() - t0}ms: ${err.name}: ${err.message}`);
+    }
+  };
+  await Promise.all([
+    probe('discord.com/api (REST)',   'https://discord.com/api/v10/gateway'),
+    probe('gateway.discord.gg (WS host)', 'https://gateway.discord.gg/'),
+  ]);
+})();
+
 const {
   Client,
   GatewayIntentBits,
