@@ -1,3 +1,10 @@
+// Force IPv4-first DNS resolution. Some cloud hosts (including some Railway
+// instances) have broken or unroutable IPv6 egress, which makes the Discord
+// gateway WebSocket (wss://gateway.discord.gg) hang silently on connect while
+// the REST API still works. Preferring IPv4 (A records) avoids the dead path.
+// Must run before any network activity (i.e. before discord.js loads).
+require('dns').setDefaultResultOrder('ipv4first');
+
 require('dotenv').config();
 
 const {
@@ -327,6 +334,9 @@ process.on('unhandledRejection', (err) => {
 // with no log output (exactly the silent failure this instrumentation targets).
 client.on('error',      err => console.error('[client] error:', err));
 client.on('shardError', err => console.error('[shard] error:', err));
+// Temporary: trace the gateway connection lifecycle so a failed connect is
+// visible (steady-state heartbeat spam filtered out). Remove once healthy.
+client.on('debug', msg => { if (!/heartbeat/i.test(msg)) console.log('[djs]', msg); });
 
 console.log('[boot] all modules loaded; connecting to Discord gateway...');
 client.login(process.env.DISCORD_TOKEN)
