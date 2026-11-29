@@ -10,13 +10,36 @@ require('dotenv').config();
 // ─── Temporary egress probe ──────────────────────────────────────────────────
 // Confirms whether this container can reach Discord at all, independent of
 // discord.js. Non-blocking; prints a one-line verdict per endpoint within ~5s.
+// On any non-2xx (especially the 429 we're chasing) it also dumps the headers
+// and body that tell a SHORT Discord rate limit apart from a HARD Cloudflare IP
+// ban:
+//   * Discord limit  → JSON body {"message":"You are being rate limited.",
+//     "retry_after":N,"global":bool}; x-ratelimit-scope / x-ratelimit-global
+//     present; retry-after usually small. Waiting (fully stopped) can clear it.
+//   * Cloudflare ban → HTML body ("error code 1015" / "Sorry, you have been
+//     blocked"); server=cloudflare, cf-ray present, often NO x-ratelimit-*
+//     headers; retry-after large or absent. Only a new egress IP fixes it.
 // Remove once the gateway connection is confirmed healthy.
 (async () => {
+  const PICK = ['retry-after', 'x-ratelimit-global', 'x-ratelimit-scope',
+    'x-ratelimit-reset-after', 'x-ratelimit-limit', 'server', 'cf-ray', 'cf-mitigated'];
   const probe = async (label, url) => {
     const t0 = Date.now();
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
       console.log(`[egress] ${label} REACHABLE: HTTP ${res.status} in ${Date.now() - t0}ms`);
+      if (res.status !== 200) {
+        const hdrs = PICK
+          .map(h => [h, res.headers.get(h)])
+          .filter(([, v]) => v != null)
+          .map(([h, v]) => `${h}=${v}`)
+          .join(' ') || '(none of interest)';
+        console.log(`[egress] ${label} headers: ${hdrs}`);
+        let body;
+        try { body = (await res.text()).replace(/\s+/g, ' ').trim().slice(0, 600); }
+        catch (e) { body = `<body read failed: ${e.message}>`; }
+        console.log(`[egress] ${label} body: ${body}`);
+      }
     } catch (err) {
       console.error(`[egress] ${label} UNREACHABLE after ${Date.now() - t0}ms: ${err.name}: ${err.message}`);
     }
